@@ -31,7 +31,7 @@ wait_up() {
   done
   echo "ERROR: Jenkins did not come up"; exit 1
 }
-cli() { java -jar "$CLI_JAR" -s "$J/" -auth "@$AUTH_FILE" "$@"; }
+cli() { java -jar "$CLI_JAR" -s "$J/" -http -auth "@$AUTH_FILE" "$@"; }   # -http: websocket needs the URL set
 
 if [ ! -s "$PASS_FILE" ]; then
   (umask 077; head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 20 > "$PASS_FILE")
