@@ -54,6 +54,11 @@ make_dataset() {   # $1 = owner/slug ; creates it with a placeholder if it does 
   wait_ready "$ds"
 }
 
+echo "== 0. checking the Docker Hub token (fail fast, before an hour of training)"
+echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin >/dev/null \
+  || { echo "ERROR: Docker Hub login failed - check DOCKERHUB_USER / DOCKERHUB_TOKEN"; exit 1; }
+docker logout >/dev/null 2>&1 || true
+
 if [ "${SKIP_TRAIN:-0}" != "1" ]; then
   echo "== 1. private Kaggle datasets"
   make_dataset "$BATCH_DS"

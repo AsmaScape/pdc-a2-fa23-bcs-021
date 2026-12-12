@@ -66,6 +66,11 @@ BATCH_NAME="$(basename "$BATCH_FILE" .csv)"
 echo "    batch: $BATCH_FILE ($(($(wc -l < "$BATCH_FILE") )) lines incl. header)"
 head -n 3 "$BATCH_FILE"
 
+# fail fast: a bad Docker Hub token must not surface only after a 20-minute retrain
+echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin >/dev/null \
+  || { echo "ERROR: Docker Hub login failed - check the 'dockerhub' credential"; exit 1; }
+docker logout >/dev/null 2>&1 || true
+
 rm -rf "$CI"; mkdir -p "$CI/batch" "$CI/kernel" "$CI/out" "$CI/ckpt"
 cp "$BATCH_FILE" "$CI/batch/"
 cat > "$CI/batch/dataset-metadata.json" <<EOF
