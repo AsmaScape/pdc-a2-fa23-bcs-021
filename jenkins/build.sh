@@ -19,7 +19,7 @@ ROLL="fa23-bcs-021"
 KAGGLE_USER="${KAGGLE_USERNAME:?KAGGLE_USERNAME not set (Jenkins credential binding)}"
 : "${KAGGLE_KEY:?KAGGLE_KEY not set (Jenkins credential binding)}"
 : "${DOCKERHUB_USER:?DOCKERHUB_USER not set}" "${DOCKERHUB_TOKEN:?DOCKERHUB_TOKEN not set}"
-case "$KAGGLE_KEY" in KGAT_*) export KAGGLE_API_TOKEN="$KAGGLE_KEY" ;; esac  # new-style tokens
+[[ "${KAGGLE_KEY:-}" =~ ^[0-9a-f]{32}$ ]] || export KAGGLE_API_TOKEN="${KAGGLE_KEY:-}"  # legacy key = 32 hex chars, else a new-style API token
 
 BATCH_DS="$KAGGLE_USER/pdc-a2-$ROLL-batches"
 CKPT_DS="$KAGGLE_USER/pdc-a2-$ROLL-checkpoint"

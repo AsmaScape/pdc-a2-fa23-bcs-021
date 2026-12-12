@@ -403,7 +403,7 @@ def first_run(food, classes, train_items, test_items, ngpu, use_cuda):
                lr=FIRST_LR, warmup_epochs=FIRST_WARMUP_EPOCHS if not DRY else 0,
                pretrained=not DRY, init_state=None, use_cuda=use_cuda,
                budget_min=None if DRY else TIME_BUDGET_MIN, t0=T0,
-               state_path=str(TMP / "state.pt"), batch=BATCH_PER_GPU if not DRY else 8)
+               state_path=str(TMP / "state.pt"), batch=BATCH_PER_GPU if not DRY else 4)
     res = launch(world, job)
     minutes = round((time.time() - T0) / 60, 1)
     first = {"gpus": world, "train_minutes": minutes}
@@ -456,7 +456,7 @@ def retrain(food, classes, train_items, test_items, ckpt_path, batch_paths, ngpu
                epochs=RETRAIN_EPOCHS if not DRY else 1, lr=RETRAIN_LR, warmup_epochs=0,
                pretrained=False, init_state=ckpt["state_dict"], use_cuda=use_cuda,
                budget_min=None, t0=T0, state_path=str(TMP / "state.pt"),
-               batch=BATCH_PER_GPU if not DRY else 8)
+               batch=BATCH_PER_GPU if not DRY else 4)
     res = launch(world, job)
     minutes = round((time.time() - T0) / 60, 1)
     details = {"mode": "retrain", "retrain_minutes": minutes, "gpus_used": world,
@@ -505,7 +505,7 @@ def benchmark(food, classes, train_items, ngpu, use_cuda):
         job = dict(food=str(food), classes=classes, train_items=train_items, test_items=[],
                    epochs=1, lr=FIRST_LR, warmup_epochs=0, pretrained=not DRY,
                    init_state=None, use_cuda=use_cuda, budget_min=None, t0=T0,
-                   state_path=str(TMP / "state.pt"), batch=BATCH_PER_GPU if not DRY else 8)
+                   state_path=str(TMP / "state.pt"), batch=BATCH_PER_GPU if not DRY else 4)
         res = launch(world, job)
         out[f"{world}_gpu"] = {"epoch_seconds": res["epoch_seconds"][0],
                                "images": res["images_per_epoch"],

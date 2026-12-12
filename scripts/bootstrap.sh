@@ -19,7 +19,7 @@ ROLL="fa23-bcs-021"
 KAGGLE_USER="${KAGGLE_USERNAME:?export KAGGLE_USERNAME first}"
 : "${KAGGLE_KEY:?export KAGGLE_KEY first}"
 : "${DOCKERHUB_USER:?export DOCKERHUB_USER first}" "${DOCKERHUB_TOKEN:?export DOCKERHUB_TOKEN first}"
-case "$KAGGLE_KEY" in KGAT_*) export KAGGLE_API_TOKEN="$KAGGLE_KEY" ;; esac
+[[ "${KAGGLE_KEY:-}" =~ ^[0-9a-f]{32}$ ]] || export KAGGLE_API_TOKEN="${KAGGLE_KEY:-}"  # legacy key = 32 hex chars, else a new-style API token
 
 BATCH_DS="$KAGGLE_USER/pdc-a2-$ROLL-batches"
 CKPT_DS="$KAGGLE_USER/pdc-a2-$ROLL-checkpoint"

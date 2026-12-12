@@ -26,7 +26,8 @@ sudo apt-get install -y jenkins
 
 # Kaggle CLI in its own virtualenv, available to every user (incl. jenkins)
 sudo python3 -m venv /opt/kaggle
-sudo /opt/kaggle/bin/pip install -q --upgrade pip kaggle
+# (six: the Kaggle CLI imports it but does not declare it -> fails on Python 3.14 without it)
+sudo /opt/kaggle/bin/pip install -q --upgrade pip kaggle six
 sudo ln -sf /opt/kaggle/bin/kaggle /usr/local/bin/kaggle
 
 # jenkins (and you) may use docker
