@@ -12,7 +12,7 @@ n = int(sys.argv[3]) if len(sys.argv) > 3 else 300
 ids = [l.strip() for l in open(src) if l.strip()]
 rows = random.Random(n).sample(ids, n)
 with open(dst, "w", newline="") as f:
-    w = csv.writer(f)
+    w = csv.writer(f, lineterminator="\n")
     w.writerow(["image_id", "label"])
     for iid in rows:
         w.writerow([iid, iid.split("/")[0]])
