@@ -27,7 +27,7 @@ while :; do
   sleep 60
 done
 rm -rf bench_out; mkdir -p bench_out
-kaggle kernels output "$KERNEL" -p bench_out -o
+kaggle kernels output "$KERNEL" -p bench_out -o -q
 python3 jenkins/show_log.py bench_out 40 || python jenkins/show_log.py bench_out 40
 cat bench_out/bench.json
 rm -rf "$D"

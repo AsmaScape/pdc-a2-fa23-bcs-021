@@ -77,7 +77,7 @@ cat > "$CI/batch/dataset-metadata.json" <<EOF
 {"id": "$BATCH_DS", "title": "pdc-a2-$ROLL-batches", "licenses": [{"name": "CC0-1.0"}]}
 EOF
 echo "    uploading as a new version of $BATCH_DS"
-kaggle datasets version -p "$CI/batch" -m "$BATCH_NAME (Jenkins $VERSION)"
+kaggle datasets version -q -p "$CI/batch" -m "$BATCH_NAME (Jenkins $VERSION)"
 wait_dataset_ready "$BATCH_DS" 900
 for i in $(seq 1 40); do      # make sure the NEW version (with this file) is the live one
   if kaggle datasets files "$BATCH_DS" 2>/dev/null | grep -q "$BATCH_NAME.csv"; then
@@ -112,7 +112,7 @@ while :; do
     *complete*) break ;;
     *error*|*cancel*)
       echo "ERROR: the Kaggle run failed - last lines of its log:"
-      kaggle kernels output "$KERNEL" -p "$CI/out" -o >/dev/null 2>&1 || true
+      kaggle kernels output "$KERNEL" -p "$CI/out" -o -q >/dev/null 2>&1 || true
       python3 jenkins/show_log.py "$CI/out" 60 || true
       exit 1 ;;
   esac
@@ -122,7 +122,8 @@ done
 
 # ---------------------------------------------------------------- (4) output
 echo "== [4/5] Downloading model.pt and metrics.json"
-kaggle kernels output "$KERNEL" -p "$CI/out" -o
+kaggle kernels output "$KERNEL" -p "$CI/out" -o -q
+ls -l "$CI/out" | grep -v '^total' || true
 test -s "$CI/out/model.pt" && test -s "$CI/out/metrics.json" \
   || { echo "ERROR: model.pt / metrics.json missing in the kernel output"; ls -la "$CI/out"; exit 1; }
 python3 jenkins/show_log.py "$CI/out" 25 || true
@@ -158,7 +159,7 @@ cp "$CI/out/model.pt" "$CI/out/metrics.json" "$CI/ckpt/"
 cat > "$CI/ckpt/dataset-metadata.json" <<EOF
 {"id": "$CKPT_DS", "title": "pdc-a2-$ROLL-checkpoint", "licenses": [{"name": "CC0-1.0"}]}
 EOF
-kaggle datasets version -p "$CI/ckpt" -m "$VERSION accuracy $NEW_ACC ($BATCH_NAME)" \
+kaggle datasets version -q -p "$CI/ckpt" -m "$VERSION accuracy $NEW_ACC ($BATCH_NAME)" \
   && wait_dataset_ready "$CKPT_DS" 600 || echo "WARNING: checkpoint upload not confirmed"
 
 # (b) docker build + push :latest and :build-N
@@ -166,8 +167,9 @@ rm -rf model && mkdir -p model
 cp "$CI/out/model.pt" "$CI/out/metrics.json" model/
 docker build -t "$IMAGE:latest" -t "$IMAGE:$VERSION" .
 echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
-docker push "$IMAGE:$VERSION"
-docker push "$IMAGE:latest"
+docker push -q "$IMAGE:$VERSION"
+docker push -q "$IMAGE:latest"
+echo "    pushed: $(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")"
 docker logout >/dev/null 2>&1 || true
 
 # (c) replace the running container

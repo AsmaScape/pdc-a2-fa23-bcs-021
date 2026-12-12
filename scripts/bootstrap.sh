@@ -78,7 +78,7 @@ if [ "${SKIP_TRAIN:-0}" != "1" ]; then
     echo "  $(date +%H:%M:%S) status:$ST"
     case "${ST,,}" in
       *complete*) break ;;
-      *error*|*cancel*) kaggle kernels output "$KERNEL" -p "$OUT" -o || true
+      *error*|*cancel*) kaggle kernels output "$KERNEL" -p "$OUT" -o -q || true
                         python3 jenkins/show_log.py "$OUT" 80; exit 1 ;;
     esac
     [ "$(date +%s)" -lt "$END" ] || { echo "ERROR: still running after 150 min"; exit 1; }
@@ -87,7 +87,7 @@ if [ "${SKIP_TRAIN:-0}" != "1" ]; then
 
   echo "== 3. downloading the output"
   rm -rf "$OUT"; mkdir -p "$OUT"
-  kaggle kernels output "$KERNEL" -p "$OUT" -o
+  kaggle kernels output "$KERNEL" -p "$OUT" -o -q
   python3 jenkins/show_log.py "$OUT" 30
 fi
 test -s "$OUT/model.pt" && test -s "$OUT/metrics.json"
@@ -103,7 +103,7 @@ mkdir -p "$TMPD/ckpt"
 cp "$OUT/model.pt" "$OUT/metrics.json" "$TMPD/ckpt/"
 echo "{\"id\": \"$CKPT_DS\", \"title\": \"pdc-a2-$ROLL-checkpoint\", \"licenses\": [{\"name\": \"CC0-1.0\"}]}" \
   > "$TMPD/ckpt/dataset-metadata.json"
-kaggle datasets version -p "$TMPD/ckpt" -m "$VERSION first full training"
+kaggle datasets version -q -p "$TMPD/ckpt" -m "$VERSION first full training"
 wait_ready "$CKPT_DS"
 
 echo "== 5. docker build / push / run"
@@ -111,8 +111,8 @@ rm -rf model && mkdir -p model
 cp "$OUT/model.pt" "$OUT/metrics.json" model/
 docker build -t "$IMAGE:latest" -t "$IMAGE:$VERSION" .
 echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
-docker push "$IMAGE:$VERSION"
-docker push "$IMAGE:latest"
+docker push -q "$IMAGE:$VERSION"
+docker push -q "$IMAGE:latest"
 docker rm -f food101-app >/dev/null 2>&1 || true
 docker run -d --name food101-app --restart always -p "$APP_PORT:8000" "$IMAGE:$VERSION"
 for _ in $(seq 1 40); do curl -fsS -m 5 "http://localhost:$APP_PORT/accuracy" && break; sleep 3; done
