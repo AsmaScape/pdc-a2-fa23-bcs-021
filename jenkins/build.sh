@@ -34,6 +34,8 @@ BUILD_NUMBER="${BUILD_NUMBER:-0}"
 VERSION="build-$BUILD_NUMBER"
 CI="$PWD/.ci"
 
+T0=$(date +%s)
+mins_since() { awk -v a="$1" -v b="$(date +%s)" 'BEGIN { printf "%.1f", (b - a) / 60 }'; }
 json_get() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"; }
 
 wait_dataset_ready() {          # $1 = owner/slug, $2 = timeout seconds
@@ -96,6 +98,8 @@ if kaggle kernels push --help 2>&1 | grep -q -- '--accelerator'; then
   ACC=(--accelerator "$ACCELERATOR")
   echo "    accelerator: $ACCELERATOR (GPU T4 x2)"
 fi
+PUSH_T=$(date +%s)
+echo "    $(date +%H:%M:%S) kaggle kernels push"
 PUSH_OUT="$(kaggle kernels push -p "$CI/kernel" "${ACC[@]}" 2>&1)" || { echo "$PUSH_OUT"; exit 1; }
 echo "$PUSH_OUT"
 if echo "$PUSH_OUT" | grep -qi 'error'; then echo "ERROR: kernel push failed"; exit 1; fi
@@ -109,7 +113,7 @@ while :; do
   ST="${ST##*has status}"
   echo "    $(date +%H:%M:%S) status:$ST"
   case "${ST,,}" in
-    *complete*) break ;;
+    *complete*) echo "    Kaggle run complete, $(mins_since "$PUSH_T") min after the push"; break ;;
     *error*|*cancel*)
       echo "ERROR: the Kaggle run failed - last lines of its log:"
       kaggle kernels output "$KERNEL" -p "$CI/out" -o -q >/dev/null 2>&1 || true
@@ -137,12 +141,13 @@ CUR_JSON="$(curl -fsS -m 15 "$APP_URL/accuracy" 2>/dev/null || echo '{}')"
 CUR_ACC="$(echo "$CUR_JSON" | python3 -c 'import json,sys
 try: print(float(json.load(sys.stdin)["accuracy"]))
 except Exception: print(0.0)')"
-echo "    serving: $CUR_JSON"
+if [ "$CUR_JSON" = "{}" ]; then echo "    serving: nothing answers at $APP_URL/accuracy, so it counts as 0"
+else echo "    serving: $CUR_JSON"; fi
 echo "    new accuracy = $NEW_ACC, serving accuracy = $CUR_ACC"
 
 if ! python3 -c 'import sys; sys.exit(0 if float(sys.argv[1]) > float(sys.argv[2]) else 1)' "$NEW_ACC" "$CUR_ACC"; then
   echo "New model is not better ($NEW_ACC <= $CUR_ACC): keeping the current image and container."
-  echo "model rejected"
+  echo "model rejected (build took $(mins_since "$T0") min)"
   exit 0
 fi
 
@@ -181,4 +186,4 @@ for i in $(seq 1 40); do
 done
 echo "    now serving: $(curl -fsS -m 5 "$APP_URL/accuracy" || echo 'app not answering yet')"
 docker image prune -f >/dev/null 2>&1 || true
-echo "model deployed"
+echo "model deployed (build took $(mins_since "$T0") min)"
