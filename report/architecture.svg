@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <style>
+      .box{fill:#fff;stroke:#333;stroke-width:1.4;rx:8}
+      .grp{fill:#f4f6fa;stroke:#8a94a6;stroke-width:1.2;stroke-dasharray:5 4}
+      .t{font-weight:600;font-size:14px}
+      .s{fill:#444;font-size:12px}
+      .ln{stroke:#333;stroke-width:1.4;fill:none;marker-end:url(#a)}
+      .lab{fill:#1f4e9c;font-size:12px}
+    </style>
+  </defs>
+
+  <text x="500" y="26" text-anchor="middle" font-size="17" font-weight="700">FA23-BCS-021 · Food-101 train → validate → containerize → deploy pipeline</text>
+
+  <!-- GitHub -->
+  <rect class="box" x="20" y="70" width="190" height="90"/>
+  <text class="t" x="115" y="95" text-anchor="middle">GitHub</text>
+  <text class="s" x="115" y="115" text-anchor="middle">pdc-a2-fa23-bcs-021</text>
+  <text class="s" x="115" y="133" text-anchor="middle">push data/batch_01.csv</text>
+  <text class="s" x="115" y="150" text-anchor="middle">(image_id,label)</text>
+
+  <!-- VM group -->
+  <rect class="grp" x="270" y="50" width="400" height="470" rx="10"/>
+  <text class="t" x="470" y="72" text-anchor="middle">Cloud VM (AWS EC2, 4 GB)</text>
+
+  <rect class="box" x="295" y="90" width="350" height="250"/>
+  <text class="t" x="470" y="113" text-anchor="middle">Jenkins Freestyle job (:8080)</text>
+  <text class="s" x="310" y="138">credentials: kaggle-api, dockerhub</text>
+  <text class="s" x="310" y="162">1. git diff HEAD~1 HEAD -- data/  → batch?</text>
+  <text class="s" x="310" y="184">2. kaggle datasets version  (batches) · wait ready</text>
+  <text class="s" x="310" y="206">3. kaggle kernels push -p kaggle/ (T4 x2)</text>
+  <text class="s" x="310" y="228">4. poll kaggle kernels status (≤ 40 min)</text>
+  <text class="s" x="310" y="250">5. kaggle kernels output → model.pt, metrics.json</text>
+  <text class="s" x="310" y="272">6. gate: new acc &gt; curl /accuracy ?</text>
+  <text class="s" x="322" y="294">yes → checkpoint, docker build/push, redeploy</text>
+  <text class="s" x="322" y="314">       "model deployed"   ·   no → "model rejected"</text>
+
+  <rect class="box" x="295" y="390" width="350" height="105"/>
+  <text class="t" x="470" y="413" text-anchor="middle">Docker container food101-app (:8000)</text>
+  <text class="s" x="470" y="436" text-anchor="middle">FastAPI + ResNet-50 (CPU), model.pt + metrics.json inside</text>
+  <text class="s" x="470" y="458" text-anchor="middle">GET /accuracy  ·  POST /predict (field "image")</text>
+  <text class="s" x="470" y="480" text-anchor="middle">docker run -d --restart always -p 8000:8000</text>
+
+  <!-- Kaggle group -->
+  <rect class="grp" x="720" y="50" width="260" height="330" rx="10"/>
+  <text class="t" x="850" y="72" text-anchor="middle">Kaggle</text>
+  <rect class="box" x="740" y="88" width="220" height="62"/>
+  <text class="t" x="850" y="110" text-anchor="middle">Datasets</text>
+  <text class="s" x="850" y="128" text-anchor="middle">dansbecker/food-101 (images)</text>
+  <text class="s" x="850" y="144" text-anchor="middle">…-batches · …-checkpoint (private)</text>
+
+  <rect class="box" x="740" y="180" width="220" height="180"/>
+  <text class="t" x="850" y="203" text-anchor="middle">Kernel train.py · GPU T4 x2</text>
+  <rect x="755" y="215" width="90" height="48" rx="6" fill="#e8f0fe" stroke="#1f4e9c"/>
+  <text class="s" x="800" y="236" text-anchor="middle">rank 0</text>
+  <text class="s" x="800" y="252" text-anchor="middle">GPU 0</text>
+  <rect x="855" y="215" width="90" height="48" rx="6" fill="#e8f0fe" stroke="#1f4e9c"/>
+  <text class="s" x="900" y="236" text-anchor="middle">rank 1</text>
+  <text class="s" x="900" y="252" text-anchor="middle">GPU 1</text>
+  <line x1="845" y1="239" x2="855" y2="239" stroke="#1f4e9c" stroke-width="2"/>
+  <text class="s" x="850" y="282" text-anchor="middle">DDP · NCCL all-reduce (fp16)</text>
+  <text class="s" x="850" y="300" text-anchor="middle">first run: 70,700 imgs · 16 ep</text>
+  <text class="s" x="850" y="318" text-anchor="middle">retrain: batch + 30k · 5 ep</text>
+  <text class="s" x="850" y="336" text-anchor="middle">test: 20,200 imgs → accuracy</text>
+
+  <!-- Docker Hub -->
+  <rect class="box" x="740" y="410" width="220" height="85"/>
+  <text class="t" x="850" y="433" text-anchor="middle">Docker Hub (public)</text>
+  <text class="s" x="850" y="455" text-anchor="middle">&lt;user&gt;/fa23-bcs-021-food101</text>
+  <text class="s" x="850" y="475" text-anchor="middle">:latest  ·  :build-N</text>
+
+  <!-- Grader -->
+  <rect class="box" x="20" y="390" width="190" height="105"/>
+  <text class="t" x="115" y="413" text-anchor="middle">Grader / users</text>
+  <text class="s" x="115" y="436" text-anchor="middle">curl /accuracy</text>
+  <text class="s" x="115" y="456" text-anchor="middle">POST 200 test images</text>
+  <text class="s" x="115" y="476" text-anchor="middle">read Jenkins anonymously</text>
+
+  <!-- arrows -->
+  <path class="ln" d="M210,115 L293,115"/>
+  <text class="lab" x="215" y="105">webhook</text>
+  <path class="ln" d="M645,184 L738,125"/>
+  <text class="lab" x="660" y="160">upload batch</text>
+  <path class="ln" d="M645,206 L738,230"/>
+  <text class="lab" x="665" y="210">push / poll</text>
+  <path class="ln" d="M738,300 L647,250"/>
+  <text class="lab" x="662" y="292">model.pt</text>
+  <path class="ln" d="M645,294 L738,442"/>
+  <text class="lab" x="680" y="380">push</text>
+  <path class="ln" d="M470,340 L470,388"/>
+  <text class="lab" x="478" y="368">replace container</text>
+  <path class="ln" d="M210,442 L293,442"/>
+  <path class="ln" d="M738,470 L647,470"/>
+  <text class="lab" x="668" y="462">pull</text>
+</svg>

@@ -1,0 +1,7 @@
+# Shell scripts and everything Jenkins/Kaggle/Docker read must keep Unix line endings,
+# even when the repo is edited on Windows.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.pdf binary
+*.pt  binary

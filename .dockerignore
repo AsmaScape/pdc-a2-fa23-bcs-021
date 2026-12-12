@@ -1,0 +1,6 @@
+# Only the app code and the trained model go into the build context.
+*
+!app/main.py
+!app/requirements.txt
+!model/model.pt
+!model/metrics.json

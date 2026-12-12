@@ -1,0 +1,15 @@
+# Model files are built by Kaggle and baked into the Docker image, never committed.
+model/
+kaggle_out/
+.ci/
+*.pt
+# split outputs (re-creatable with split.py)
+train.txt
+test.txt
+# local scratch
+bench/train.py
+__pycache__/
+*.pyc
+.venv/
+.env
+kaggle.json
