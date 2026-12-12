@@ -69,8 +69,13 @@ echo "    batch: $BATCH_FILE ($(($(wc -l < "$BATCH_FILE") )) lines incl. header)
 head -n 3 "$BATCH_FILE"
 
 # fail fast: a bad Docker Hub token must not surface only after a 20-minute retrain
-echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin >/dev/null \
-  || { echo "ERROR: Docker Hub login failed - check the 'dockerhub' credential"; exit 1; }
+hub_login() {   # docker prints a warning about stored credentials: show its output only on failure
+  local out
+  out="$(echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin 2>&1)" \
+    || { echo "$out"; echo "ERROR: Docker Hub login failed - check the 'dockerhub' credential"; return 1; }
+  echo "    Docker Hub login ok ($DOCKERHUB_USER)"
+}
+hub_login
 docker logout >/dev/null 2>&1 || true
 
 rm -rf "$CI"; mkdir -p "$CI/batch" "$CI/kernel" "$CI/out" "$CI/ckpt"
@@ -171,7 +176,7 @@ kaggle datasets version -q -p "$CI/ckpt" -m "$VERSION accuracy $NEW_ACC ($BATCH_
 rm -rf model && mkdir -p model
 cp "$CI/out/model.pt" "$CI/out/metrics.json" model/
 docker build -t "$IMAGE:latest" -t "$IMAGE:$VERSION" .
-echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USER" --password-stdin
+hub_login
 docker push -q "$IMAGE:$VERSION"
 docker push -q "$IMAGE:latest"
 echo "    pushed: $(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$VERSION")"

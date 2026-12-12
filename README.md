@@ -20,6 +20,20 @@ git push data/batch_XX.csv ──► GitHub webhook ──► Jenkins (VM)
         no : nothing changes            -> "model rejected"
 ```
 
+## Results
+
+| What | Result |
+|---|---|
+| First training (Part I) | ResNet-50, 16 epochs on all 70,700 `train.txt` images on 2× Tesla T4 (DDP): **53.4 min**. Top-1 accuracy on the 20,200 `test.txt` images: **0.8481** |
+| One epoch, 1 GPU vs. 2 GPUs | 213.2 s vs. 167.8 s: speedup **1.27×**, parallel efficiency 64%. The 4 CPU cores of the Kaggle machine, which decode the JPEGs for both GPUs, are the most likely limit |
+| Retrain (5 epochs, batch rows + 30,000 `train.txt` images) | about 10 min on Kaggle |
+| Jenkins build #4 (`data/batch_00.csv`) | 0.8477, not above the serving 0.8481: **model rejected**, nothing changed |
+| Jenkins build #5 (`data/batch_02.csv`) | 0.8494 (previous model 0.8481); the app was stopped on purpose, so it counted as 0: **model deployed** as `build-5` |
+
+Live: app <http://13.238.44.78:8000/accuracy> · Jenkins job (readable without login)
+<http://13.238.44.78:8080/job/pdc-a2-fa23-bcs-021/> · Docker Hub
+<https://hub.docker.com/r/asmascape/fa23-bcs-021-food101>
+
 ## Repository layout
 
 | Path | What |
@@ -32,8 +46,11 @@ git push data/batch_XX.csv ──► GitHub webhook ──► Jenkins (VM)
 | `app/main.py` | FastAPI service: `GET /accuracy`, `POST /predict` |
 | `Dockerfile` | CPU PyTorch image with the model and metrics baked in |
 | `jenkins/build.sh` | the Jenkins "Execute shell" build step |
+| `jenkins/show_log.py` | prints a short summary of the Kaggle log into the build console |
+| `jenkins/configure_jenkins.sh`, `jenkins/jobs/` | Jenkins setup as code: plugins, security, the three jobs |
 | `scripts/` | VM setup, one-time bootstrap, benchmark, test helpers |
 | `bench/kernel-metadata.json` | kernel used for the 1-GPU vs 2-GPU epoch timing |
+| `report/architecture.svg` | pipeline diagram |
 
 ## Split
 
@@ -90,6 +107,6 @@ export KAGGLE_USERNAME=... KAGGLE_KEY=... DOCKERHUB_USER=... DOCKERHUB_TOKEN=...
 bash scripts/bootstrap.sh                    # first training + first deployment (build-0)
 bash scripts/run_benchmark.sh                # 1-GPU vs 2-GPU epoch time
 python scripts/check_predict.py http://<vm-ip>:8000 kaggle_out/samples
-python scripts/make_test_batch.py kaggle_out/splits/train.txt data/batch_00.csv 300
+python scripts/make_test_batch.py kaggle_out/splits/train.txt data/batch_00.csv 1000
 git add data/batch_00.csv && git commit -m "test batch" && git push   # triggers Jenkins
 ```
