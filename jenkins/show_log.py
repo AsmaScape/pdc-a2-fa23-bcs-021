@@ -1,4 +1,5 @@
-"""Print the last N lines of a Kaggle kernel log (downloaded by `kaggle kernels output`).
+"""Print the start (python/torch versions, GPU count, GPU names) and the last N lines
+of a Kaggle kernel log downloaded by `kaggle kernels output`.
 Usage: python3 show_log.py <output dir> [N]"""
 import json
 import sys
@@ -15,6 +16,10 @@ try:
     text = "".join(e.get("data", "") for e in json.loads(raw))
 except ValueError:
     text = raw
-print(f"---- last {n} lines of the Kaggle log ({logs[0].name}) ----")
-print("\n".join(text.splitlines()[-n:]))
+lines = text.splitlines()
+start = [l for l in lines[:40] if "GPU" in l or "torch" in l][:6]
+print(f"---- Kaggle log ({logs[0].name}): start ----")
+print("\n".join(start))
+print(f"---- Kaggle log: last {n} lines ----")
+print("\n".join(lines[-n:]))
 print("---- end of Kaggle log ----")
